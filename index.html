@@ -7,7 +7,7 @@
           text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
       }
       #title {
-          font-size: 4vw;
+          font-size: 3vw;
           margin-top: 10px;
           margin-bottom: 5px;
           width: 100%;
@@ -20,14 +20,14 @@
           width: 100%;
           text-align: center;
       }
-      #play_btn {
-          font-size: 2.5vw;
+      button {
+          cursor: pointer;
           margin: 0 auto;
           border-radius: 0;
           width: fit-content;
           text-align: center;
       }
-      #play_btn_box {
+      .centeral_box {
           display: flex;
           justify-content: center;
           margin-top: 10px;
@@ -37,7 +37,6 @@
       #time_slider {
           margin-top: 10px;
           margin-bottom: 10px;
-          left: 50vw;
           width: 100%;
       }
       #time_info {
@@ -50,21 +49,29 @@
       }
       #list {
           font-size: 1vw;
-          min-width: 20vw;
-          max-width: 20vw;
+          min-width: 26vw;
+          max-width: 26vw;
+          input /* radio */ {
+              cursor: pointer;
+          }
       }
       #flex {
           display: flex;
           justify-content: space-between;
       }
       #most {
-          min-width: 80vw;
-          max-width: 80vw;
+          min-width: 74vw;
+          max-width: 74vw;
       }
       body {
           background-color: #0F0;
           width: 100vw;
           height: 100vh;
+      }
+
+      a { /* Taken from xxiivv.com style sheet */
+          cursor: pointer;
+          text-decoration: underline;
       }
     </style>
   </head>

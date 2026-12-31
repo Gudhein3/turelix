@@ -1,3 +1,6 @@
+// License: Public Domain
+// This file is not a part of Turelix
+
 const LOREM_TITLE = "Lorem ipsum dolor sit amet.";
 const LOREM_SHORT = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce faucibus sapien eros, ac egestas sem malesuada nec.";
 const LOREM_DESCRIPTION = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce faucibus sapien eros, ac egestas sem malesuada nec. Mauris tristique magna eu lacus ullamcorper, id molestie dui elementum. In sed nulla nulla. Etiam efficitur nisi ut sem sodales, eget vehicula arcu lacinia. Aenean eget orci quis nunc iaculis consectetur sit amet quis lacus. Phasellus neque eros, consequat mollis nisi ut, iaculis tempor lectus. Mauris non nulla arcu.";
@@ -12,6 +15,7 @@ type OcElement = HTMLElement & {
     reload: Function
     do_on$: (event: OcEvent, value_func: (self: OcElement) => Function) => OcElement
     id$: (new_id: string) => OcElement
+    class$: (className: string) => OcElement // Adds a class, does not replace ones before it
 };
 
 function element(tag: keyof HTMLElementTagNameMap, ...children: (string | HTMLElement)[]): OcElement {
@@ -61,6 +65,10 @@ function element(tag: keyof HTMLElementTagNameMap, ...children: (string | HTMLEl
     };
     result.id$ = (id) => {
         result.id = id;
+        return result;
+    };
+    result.class$ = (className) => {
+        result.classList.add(className);
         return result;
     };
     return result;

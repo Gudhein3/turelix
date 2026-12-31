@@ -1,1 +1,1 @@
-npx tsc index.ts ocenj.ts --allowImportingTsExtensions --rewriteRelativeImportExtensions
+npx tsc --watch index.ts ocenj.ts --allowImportingTsExtensions --rewriteRelativeImportExtensions

@@ -12,6 +12,7 @@ declare type OcElement = HTMLElement & {
     reload: Function
     do_on$: (event: OcEvent, value_func: (self: OcElement) => Function) => OcElement
     id$: (new_id: string) => OcElement
+    class$: (className: string) => OcElement // Adds a class, does not replace ones before it
 };
 
 declare function element(tag: keyof HTMLElementTagNameMap, ...children: (string | HTMLElement)[]): OcElement;
