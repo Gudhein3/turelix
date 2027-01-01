@@ -1,5 +1,5 @@
 //    Turelix - A simple music player
-//    Copyright (C) 2025 Nikolay Shevelko
+//    Copyright (C) 2027 Nikolay Shevelko
 //
 //    This program is free software; you can redistribute it and/or modify
 //    it under the terms of the GNU General Public License as published by
