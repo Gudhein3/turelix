@@ -10,7 +10,7 @@ type OcElement = HTMLElement & {
     set$: (name: string, value_func: (self: OcElement) => any) => OcElement
     on_event$: (name: keyof HTMLElementEventMap, value_func: (self: OcElement) => Function) => OcElement
     call$: (name: keyof OcElement, args: any[]) => OcElement
-    reload$: (f: Function, now: Boolean) => OcElement
+    reload$: (f: (self: OcElement) => void, now: Boolean) => OcElement
     reload_on$: (ev: OcEvent) => OcElement
     reload: Function
     do_on$: (event: OcEvent, value_func: (self: OcElement) => Function) => OcElement

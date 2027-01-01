@@ -29,10 +29,6 @@ type MusicData = {
     formal_name: string
 };
 
-let music_cache: Map<string, MusicData> = new Map();
-
-let audioCtx = new AudioContext();
-
 console.log("If it says something like \"AudioContext was prevented of playing\",\nAnd, I know it will,\nJust ignore it.\nThat message doesn't mean anything, and the sound is going to play anyways, so why do care?.");
 
 let current_music: MusicData = null as any as MusicData;
@@ -40,23 +36,57 @@ let current_music: MusicData = null as any as MusicData;
 let loading_list: string[] = [];
 const onmusicload = new OcEvent();
 // LLM-generated slop section
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 //
 
-// I hate JS section
-function concat<T>(a: T[], b: T[]): T[] {
-    return Array.prototype.concat(a, b);
-}
+// Utils
+  function to_ordinal(n: number): string {
+      const last = n % 10;
+      let suffix;
+      if (10 < (n % 100) && (n % 100) < 20) suffix = 'th';
+      else if (last == 1) suffix = 'st';
+      else if (last == 2) suffix = 'nd';
+      else if (last == 3) suffix = 'rd';
+      else suffix = 'th';
+      return n + suffix;
+  }
 
-function exclude<T>(array: T[], id: number): T[] {
-    return concat(array.slice(0, id), array.slice(id + 1));
-}
+  // Source - https://stackoverflow.com/a/12646864
+  function shuffle(array: any[]) {
+      for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = array[i];
+          array[i] = array[j];
+          array[j] = temp;
+      }
+  }
+
+  function concat<T>(a: T[], b: T[]): T[] {
+      return Array.prototype.concat(a, b);
+  }
+
+  function exclude<T>(array: T[], id: number): T[] {
+      return concat(array.slice(0, id), array.slice(id + 1));
+  }
+
+  function join(arr: string[], sep: string): string {
+      if (arr.length == 0) return "";
+      if (arr.length == 1) return arr[0];
+      let c = arr[0];
+      for (let i = 1; i < arr.length; ++i) {
+          c += sep + arr[i];
+      }
+      return c;
+  }
 //
 
+let music_cache: Map<string, MusicData> = new Map();
 async function fetch_music_data(name: string): Promise<MusicData> {
+    // We have already loaded it.
     if (music_cache.has(name)) {
         return music_cache.get(name) as MusicData;
     }
+    // We are already loading it.
     if (loading_list.indexOf(name) != -1) {
         while (!await music_cache.has(name)) {
             await sleep(100);
@@ -104,6 +134,7 @@ let last_source_amp: GainNode | null = null;
 
 let last_player_time: number = -1;
 
+let audioCtx = new AudioContext();
 function play(start: number) {
     const prev_source = last_source;
     const prev_source_amp = last_source_amp;
@@ -121,32 +152,10 @@ function play(start: number) {
     last_source.start(0, start);
 }
 
-function to_ordinal(n: number): string {
-    const last = n % 10;
-    let suffix;
-    if (10 < (n % 100) && (n % 100) < 20) suffix = 'th';
-    else if (last == 1) suffix = 'st';
-    else if (last == 2) suffix = 'nd';
-    else if (last == 3) suffix = 'rd';
-    else suffix = 'th';
-    return n + suffix;
-}
-
-// Source - https://stackoverflow.com/a/12646864
-function shuffle(array: any[]) {
-    for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const temp = array[i];
-        array[i] = array[j];
-        array[j] = temp;
-    }
-}
-
 async function switch_to_music(music: string) {
-    onmusicload.ping();
     current_music = await fetch_music_data(music);
     play_position = 0;
-    location.hash = '#' + music;
+    update_hash();
     onmusicchange.ping();
 }
 
@@ -192,20 +201,14 @@ async function next_music() {
     await switch_to_music(tape[idx]);
 }
 
-function join(arr: string[], sep: string): string {
-    if (arr.length == 0) return "";
-    if (arr.length == 1) return arr[0];
-    let c = arr[0];
-    for (let i = 1; i < arr.length; ++i) {
-        c += sep + arr[i];
-    }
-    return c;
-}
-
 function hash_serialize(): string {
     return encodeURI(JSON.stringify({current_music: current_music?.name,
                                      tape: tape,
                                      rand: tape_randomization}));
+}
+
+function update_hash() {
+    location.hash = hash_serialize();
 }
 
 async function hash_deserialize(hash: string) {
@@ -235,22 +238,12 @@ let play_position = 0;
         "method": "GET",
     })).json();
 
-    const regupd = new OcEvent();
-
     let is_playing = false;
-    let is_really_playing = false;
+    let has_stream_started = false;
     let was_playing = false;
     let slider_is_changing = false;
 
-    let time_info = $div("Loading...");
-    const update_time_info = () => {
-        time_info.innerText=`${play_position.toFixed(3)}/${current_music.duration.toFixed(3)}`;
-    };
-
-    ontapeupd.subscribe(() => {
-        location.hash = hash_serialize();
-    });
-
+    const regupd = new OcEvent();
     regupd.subscribe(async () => {
         if (is_playing && play_position >= current_music.duration) {
             if (tape.length !== 0) {
@@ -261,20 +254,30 @@ let play_position = 0;
                 last_player_time = window.performance.now()-play_position*1000;
             }
         }
-        if (is_playing && !is_really_playing) {
+        if (is_playing && !has_stream_started) {
             play(play_position);
             last_player_time = window.performance.now()-play_position*1000;
-            is_really_playing = true;
+            has_stream_started = true;
         }
-        if (!is_playing && is_really_playing) {
+        if (!is_playing && has_stream_started) {
             last_source?.stop(0);
             play_position = (window.performance.now()-last_player_time)/1000;
-            is_really_playing = false;
+            has_stream_started = false;
         }
         if (is_playing) {
             play_position = (window.performance.now()-last_player_time)/1000;
         }
     });
+
+    let time_info = $div("Loading...");
+    const update_time_info = () => {
+        time_info.innerText=`${play_position.toFixed(3)}/${current_music.duration.toFixed(3)}`;
+    };
+
+    ontapeupd.subscribe(() => {
+        update_hash();
+    });
+
 
     const slider = $input().set$("type", _=>"range").set$("valueAsNumber", _=>0)
                     .set$("step", _=>"any");
@@ -283,8 +286,8 @@ let play_position = 0;
         update_time_info();
         slider.set$("max", _=>current_music.duration);
         last_source?.stop(0);
-        is_really_playing = false;
-        location.hash = hash_serialize();
+        has_stream_started = false;
+        update_hash();
     });
 
     let music_list_el = $div(
@@ -295,6 +298,19 @@ let play_position = 0;
             };
         })
     ).id$("list");
+
+    const music_btn_update = (music: string, self: OcElement) => {
+        const idx = tape.indexOf(music);
+        if (idx !== -1) {
+            // Preload music
+            self.innerText = "[Rem]";
+            self.style.color = "#F0F";
+        } else {
+            self.innerText = "[Add]";
+            self.style.color = "#000";
+        }
+    }
+
     for (const music of music_list) {
         music_list_el.appendChild($div(
             $input().set$("type", _=>"radio").on_event$("click", _=>() => {
@@ -305,27 +321,16 @@ let play_position = 0;
             }),
             music,
             $b($a("[Add]").on_event$("click", self=>() => {
-                const idx = tape.indexOf(music);
-                if (idx === -1) {
+        	    const idx = tape.indexOf(music);
+                if (idx === -1)
                     // Preload music
                     tape_add(music);
-                    self.innerText = "[Rem]";
-                    self.style.color = "#F0F";
-                } else {
+                else
                     tape_rem(music);
-                    self.innerText = "[Add]";
-                    self.style.color = "#000";
-                }
-                ontapeupd.ping();
+
+                ontapeupd.ping(); // Implicitly calling the following method, updating the text.
             }).do_on$(ontapeupd, self=>() => {
-                const idx = tape.indexOf(music);
-                if (idx !== -1) {
-                    self.innerText = "[Rem]";
-                    self.style.color = "#F0F";
-                } else {
-                    self.innerText = "[Add]";
-                    self.style.color = "#000";
-                }
+                music_btn_update(music, self);
             })),
             $span("").do_on$(ontapeupd, self => () => {
                 const idx = tape.indexOf(music);
@@ -399,15 +404,19 @@ let play_position = 0;
                          (self as any).disabled = tape.length == 0;
                      })
                 )).class$("centeral_box"),
-                $div($button("Randomize").on_event$("click", self => () => {
-                    tape_randomization = !tape_randomization;
+                $div($button("Randomize").reload$(self => {
                     if (tape_randomization) {
                         self.innerText = "Stop randomization";
-                        shuffle_tape(); // Implicit
                     } else {
                         self.innerText = "Randomize";
-                        location.hash = hash_serialize();
                     }
+        	    }, true).on_event$("click", self => () => {
+                    tape_randomization = !tape_randomization;
+                    if (tape_randomization)
+        		        shuffle_tape(); // Implicit serialization
+                    else
+                        update_hash();
+		            self.reload(self);
                 })).class$("centeral_box"),
                 $p("").do_on$(onmusicload, self => () => {
                     const len = loading_list.length;
